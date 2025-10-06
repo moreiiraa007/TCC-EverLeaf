@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EverLeaf - Seu Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #1a202c; /* Cinza escuro */
+            color: white;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-8">
+
+    <header class="flex justify-between items-center mb-10 pb-4 border-b border-gray-700">
+        <h1 class="text-3xl font-bold text-green-400 cursor-pointer" onclick="showDashboard()">Dashboard</h1>
+        
+        <nav class="flex space-x-4">
+            <button id="perfilBtn" class="text-white hover:text-green-400 font-semibold py-2 px-4 rounded-lg transition duration-300">
+                Perfil
+            </button>
+            <button id="logoutBtn" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 rounded-lg transition duration-300">
+                Sair
+            </button>
+        </nav>
+    </header>
+
+    <main class="max-w-4xl mx-auto">
+        <div id="contentContainer">
+            
+            <div id="dashboardContent">
+                <h2 class="text-2xl font-semibold mb-6">Meus Hábitos Atuais</h2>
+                <div id="habitosContainer" class="space-y-4">
+                    </div>
+                <button id="adicionarHabitoBtn" class="mt-8 bg-green-500 hover:bg-green-600 text-white font-semibold py-3 px-6 rounded-lg transition duration-300">
+                    + Adicionar Hábito
+                </button>
+            </div>
+            
+            <div id="perfilContent" class="hidden">
+                </div>
+            
+        </div>
+    </main>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        const habitosContainer = document.getElementById('habitosContainer');
+        
+        // Elementos de Navegação
+        const dashboardContent = document.getElementById('dashboardContent');
+        const perfilContent = document.getElementById('perfilContent');
+        const perfilBtn = document.getElementById('perfilBtn');
+
+        // ----------------------------------------------------------------------
+        // 0. VERIFICAÇÃO DE AUTENTICAÇÃO
+        // ----------------------------------------------------------------------
+        // Se o usuário não tem um token, redireciona para a página de login
+        if (!localStorage.getItem('userToken')) {
+            window.location.href = 'indexx.html';
+        }
+        
+        // ----------------------------------------------------------------------
+        // FUNÇÕES DE NAVEGAÇÃO
+        // ----------------------------------------------------------------------
+        function showDashboard() {
+            dashboardContent.classList.remove('hidden');
+            perfilContent.classList.add('hidden');
+            listarHabitos(); 
+        }
+
+        function showPerfil() {
+            dashboardContent.classList.add('hidden');
+            perfilContent.classList.remove('hidden');
+            renderizarPerfil(); 
+        }
+
+        // ----------------------------------------------------------------------
+        // 1. LÓGICA DO DASHBOARD (LISTAGEM DE HÁBITOS)
+        // ----------------------------------------------------------------------
+
+        // Simulação do Backend para obter hábitos (inclui status de conclusão)
+        function simularHabitosBackend() {
+            return [
+                {
+                    id: 1,
+                    nome: "Beber 2L de Água",
+                    descricao: "Manter-se hidratado é crucial para a saúde.",
+                    frequencia: "Diário",
+                    concluidoHoje: false // Simulação: Não feito ainda
+                },
+                {
+                    id: 2,
+                    nome: "Ler 20 páginas",
+                    descricao: "Melhore seu conhecimento e vocabulário.",
+                    frequencia: "Diário",
+                    concluidoHoje: true // Simulação: Já feito hoje
+                },
+                {
+                    id: 3,
+                    nome: "30 minutos de Exercício",
+                    descricao: "Qualquer atividade física conta!",
+                    frequencia: "Semanal",
+                    concluidoHoje: false // Simulação: Não feito ainda
+                }
+            ];
+        }
+        
+        async function listarHabitos() {
+            // No futuro, você usará o fetch real, por enquanto:
+            const habitos = simularHabitosBackend(); 
+
+            habitosContainer.innerHTML = ''; // Limpa a lista atual
+
+            if (habitos.length === 0) {
+                habitosContainer.innerHTML = '<p class="text-gray-400">Você ainda não tem hábitos cadastrados.</p>';
+                return;
+            }
+
+            habitos.forEach(habito => {
+                
+                let cardContent;
+                let cardClass = 'bg-gray-700 hover:bg-gray-600';
+
+                if (habito.concluidoHoje) {
+                    // Hábito Concluído
+                    cardClass = 'bg-green-800 border-l-4 border-green-400 hover:bg-green-700/80 transition-colors duration-300';
+                    cardContent = `
+                        <p class="text-sm font-semibold text-green-300 mb-2">${habito.frequencia}</p>
+                        <h3 class="text-xl font-bold line-through">${habito.nome}</h3>
+                        <p class="text-gray-300 mt-1">${habito.descricao}</p>
+                        <div class="mt-4 flex items-center justify-end">
+                            <span class="text-green-300 font-bold flex items-center">
+                                <svg class="w-6 h-6 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                CONCLUÍDO HOJE
+                            </span>
+                            <button class="excluir-btn text-red-400 hover:text-red-500 ml-4 p-2" data-habito-id="${habito.id}">
+                                Excluir
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    // Hábito Pendente
+                    cardContent = `
+                        <p class="text-sm font-semibold text-gray-400 mb-2">${habito.frequencia}</p>
+                        <h3 class="text-xl font-bold">${habito.nome}</h3>
+                        <p class="text-gray-300 mt-1">${habito.descricao}</p>
+                        <div class="mt-4 flex items-center justify-end">
+                            <button class="marcar-btn bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-lg transition duration-300" data-habito-id="${habito.id}">
+                                Marcar como Feito
+                            </button>
+                            <button class="excluir-btn text-red-400 hover:text-red-500 ml-4 p-2" data-habito-id="${habito.id}">
+                                Excluir
+                            </button>
+                        </div>
+                    `;
+                }
+
+                const habitoCard = document.createElement('div');
+                habitoCard.className = `p-5 rounded-xl shadow-lg mb-4 ${cardClass}`;
+                habitoCard.innerHTML = cardContent;
+                habitosContainer.appendChild(habitoCard);
+            });
+        }
+        
+        // Simulação de registro de conclusão (enviaria para a rota POST /conclusoes)
+        async function registrarConclusao(habitoId) {
+            alert(`Simulando: Hábito ${habitoId} marcado como feito hoje! (POST /conclusoes)`);
+            listarHabitos(); // Recarrega para ver a mudança (que não ocorrerá sem backend real)
+        }
+
+        // Simulação de exclusão de hábito (enviaria para a rota DELETE /habitos/:id)
+        async function excluirHabito(habitoId) {
+            if (confirm(`Tem certeza que deseja excluir o hábito ${habitoId}?`)) {
+                alert(`Simulando: Hábito ${habitoId} excluído. (DELETE /habitos/${habitoId})`);
+                listarHabitos(); // Recarrega a lista
+            }
+        }
+
+        // ----------------------------------------------------------------------
+        // 2. LÓGICA DA PÁGINA DE PERFIL
+        // ----------------------------------------------------------------------
+        
+        function renderizarPerfil() {
+            // **SIMULANDO DADOS DO USUÁRIO** (o backend faria uma rota GET /usuario)
+            const userData = {
+                nome: "Nome do Usuário",
+                email: "usuario@everleaf.com",
+                telefone: "(11) 98765-4321",
+                dataCadastro: "15/08/2024"
+            };
+
+            perfilContent.innerHTML = `
+                <h2 class="text-3xl font-bold mb-6 border-b border-gray-700 pb-3">Meu Perfil</h2>
+                
+                <div class="bg-gray-800 p-6 rounded-xl shadow-lg mb-8">
+                    <h3 class="text-xl font-semibold mb-4 text-green-400">Informações Pessoais</h3>
+                    <div class="space-y-3 text-lg">
+                        <p><strong>Nome:</strong> ${userData.nome}</p>
+                        <p><strong>Email:</strong> ${userData.email}</p>
+                        <p><strong>Telefone:</strong> ${userData.telefone}</p>
+                        <p><strong>Membro Desde:</strong> ${userData.dataCadastro}</p>
+                    </div>
+                    <button class="mt-6 bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg transition duration-300">
+                        Editar Informações (A implementar)
+                    </button>
+                </div>
+
+                <div class="bg-gray-800 p-6 rounded-xl shadow-lg">
+                    <h3 class="text-xl font-semibold mb-4 text-red-400">Segurança</h3>
+                    <form id="changePasswordForm" class="space-y-4">
+                        <input type="password" id="currentPassword" placeholder="Senha Atual" class="w-full p-3 border border-gray-600 rounded-lg bg-gray-900 text-white focus:outline-none focus:ring-2 focus:ring-red-400">
+                        <input type="password" id="newPassword" placeholder="Nova Senha (Mínimo 8 caracteres)" class="w-full p-3 border border-gray-600 rounded-lg bg-gray-900 text-white focus:outline-none focus:ring-2 focus:ring-red-400">
+                        <input type="password" id="confirmNewPassword" placeholder="Confirme a Nova Senha" class="w-full p-3 border border-gray-600 rounded-lg bg-gray-900 text-white focus:outline-none focus:ring-2 focus:ring-red-400">
+                        
+                        <button type="submit" class="bg-red-500 hover:bg-red-600 text-white font-semibold py-3 px-6 rounded-lg transition duration-300 w-full">
+                            Mudar Senha
+                        </button>
+                        <p id="passwordStatus" class="text-center font-semibold mt-3 hidden"></p>
+                    </form>
+                </div>
+            `;
+            
+            // Lógica de Mudar Senha (Ainda simulada)
+            document.getElementById('changePasswordForm').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newPassword = document.getElementById('newPassword').value;
+                const confirmNewPassword = document.getElementById('confirmNewPassword').value;
+                const statusEl = document.getElementById('passwordStatus');
+                
+                statusEl.classList.remove('hidden', 'text-green-400', 'text-red-400');
+
+                if (newPassword.length < 8) {
+                    statusEl.textContent = "A nova senha deve ter no mínimo 8 caracteres.";
+                    statusEl.classList.add('text-red-400');
+                    return;
+                }
+
+                if (newPassword !== confirmNewPassword) {
+                    statusEl.textContent = "As senhas não coincidem.";
+                    statusEl.classList.add('text-red-400');
+                    return;
+                }
+                
+                // **SIMULAÇÃO DE SUCESSO**
+                statusEl.textContent = "Senha alterada com sucesso!";
+                statusEl.classList.add('text-green-400');
+                
+                e.target.reset(); // Limpa os campos
+                statusEl.classList.remove('hidden');
+            });
+        }
+        
+        // ----------------------------------------------------------------------
+        // 3. LISTENERS
+        // ----------------------------------------------------------------------
+
+        function setupEventListeners() {
+            // Listeners para os botões de ação do hábito (Marcar/Excluir)
+            habitosContainer.addEventListener('click', (e) => {
+                const habitoId = parseInt(e.target.dataset.habitoId);
+                
+                if (e.target.classList.contains('marcar-btn')) {
+                    registrarConclusao(habitoId);
+                } else if (e.target.classList.contains('excluir-btn')) {
+                    excluirHabito(habitoId);
+                }
+            });
+            
+            // Listener para o botão de Perfil
+            if (perfilBtn) {
+                perfilBtn.addEventListener('click', showPerfil);
+            }
+
+            // Lógica de Logout: Limpa o token e retorna para o login
+            document.getElementById('logoutBtn').addEventListener('click', () => {
+                localStorage.removeItem('userToken'); // Limpa a sessão
+                localStorage.removeItem('userId');
+                window.location.href = 'indexx.html'; 
+            });
+            
+            // Lógica para o botão Adicionar Hábito (placeholder)
+            document.getElementById('adicionarHabitoBtn').addEventListener('click', () => {
+                alert('Funcionalidade de Adicionar Hábito será implementada em breve! (Aguarde o modal)');
+            });
+        }
+
+        // Inicia tudo
+        document.addEventListener('DOMContentLoaded', () => {
+            // Começa mostrando o dashboard
+            showDashboard();
+            setupEventListeners();
+        });
+    </script>
+</body>
+</html>
